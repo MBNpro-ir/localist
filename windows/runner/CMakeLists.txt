@@ -39,6 +39,7 @@ add_executable(${BINARY_NAME} WIN32
 # Apply the standard set of build settings. This can be removed for applications
 # that need different build settings.
 apply_standard_settings(${BINARY_NAME})
+target_compile_options(${BINARY_NAME} PRIVATE /utf-8)
 
 # The logon task starts the admin manifest without prompting at every sign-in.
 set_target_properties(${BINARY_NAME} PROPERTIES

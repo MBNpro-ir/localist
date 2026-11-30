@@ -50,6 +50,16 @@ bool FlutterWindow::OnCreate() {
   // creation / destruction in the startup path.
   flutter_controller_ = std::make_unique<flutter::FlutterViewController>(
       frame.right - frame.left, frame.bottom - frame.top, project_);
+  if (show_on_first_frame_ &&
+      (!flutter_controller_->engine() || !flutter_controller_->view())) {
+    // Some Windows graphics drivers fail during engine initialization. Retry
+    // with Skia before giving up on the main application window.
+    flutter_controller_.reset();
+    auto compatible_project = project_;
+    compatible_project.set_impeller_switch(flutter::ImpellerSwitch::Disabled);
+    flutter_controller_ = std::make_unique<flutter::FlutterViewController>(
+        frame.right - frame.left, frame.bottom - frame.top, compatible_project);
+  }
   // Ensure that basic setup of the controller was successful.
   if (!flutter_controller_->engine() || !flutter_controller_->view()) {
     return false;
@@ -165,10 +175,9 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
     }
   }
 
-  switch (message) {
-    case WM_FONTCHANGE:
-      flutter_controller_->engine()->ReloadSystemFonts();
-      break;
+  if (message == WM_FONTCHANGE && flutter_controller_ &&
+      flutter_controller_->engine()) {
+    flutter_controller_->engine()->ReloadSystemFonts();
   }
 
   return Win32Window::MessageHandler(hwnd, message, wparam, lparam);

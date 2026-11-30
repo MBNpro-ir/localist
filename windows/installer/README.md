@@ -7,8 +7,11 @@ per-user. QA fixtures keep their separate unelevated manifest. The WPF shell use
 native rounded window clipping, app-specific colors, entrance/hover/progress
 animations and a lighter path when Windows disables animations or GPU rendering.
 The install core is pinned Inno Setup 7.1.0, verified by SHA-256 and Authenticode
-when downloaded. No additional runtime or internet is required during install on
-standard Windows 10/11 with .NET Framework 4.8.
+when downloaded. The package includes the x64 Visual C++ runtime DLLs beside
+Localist. The updater links its C++ runtime statically so its temporary copy
+can run independently. Setup works offline on supported Windows 10/11 with
+.NET Framework 4.8. Windows N editions need Microsoft's Media Feature Pack from
+Optional Features for the app's media components.
 
 Existing installation discovery uses the app's stable uninstall entry, App Paths,
 or a running copy. Users can select another existing folder. The shell identifies

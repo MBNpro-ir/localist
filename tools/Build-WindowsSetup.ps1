@@ -26,6 +26,11 @@ $accent = '#9DCCFF'
 # QA Setup is a separate installer identity and never installs system devices.
 if (-not $Qa) {
     & (Join-Path $PSScriptRoot 'Verify-VbCablePackage.ps1') -Package (Join-Path $bundlePath 'drivers/VBCABLE')
+    foreach ($runtime in @('msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll')) {
+        if (-not (Test-Path -LiteralPath (Join-Path $bundlePath $runtime) -PathType Leaf)) {
+            throw "Bundle missing Microsoft Visual C++ runtime: $runtime. Rebuild Localist in Release mode."
+        }
+    }
 }
 if ($Qa) { $appId += '.InstallerQA'; $displayName += ' Installer QA'; $registryExe = "$product-InstallerQA.exe" }
 foreach ($required in @($exe, 'flutter_windows.dll', 'data/app.so', 'data/icudtl.dat', 'LocalistUpdater.exe', 'LocalistRemote.exe', 'librustdesk.dll', "LocalistCamera64-$version.$build.dll", "LocalistCamera32-$version.$build.dll")) {

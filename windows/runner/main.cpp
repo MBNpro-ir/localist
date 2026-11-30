@@ -447,11 +447,19 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   Win32Window::Size size = Win32Window::Size::SystemDefault();
   if (!window.Create(L"Localist", origin, size)) {
     AppendNativeDebugLog("Flutter window creation failed.");
+    DeleteRunMarker();
     if (com_initialized) {
       ::CoUninitialize();
     }
     if (single_instance_mutex != nullptr) {
       ::CloseHandle(single_instance_mutex);
+    }
+    if (!startup) {
+      const bool persian = PRIMARYLANGID(::GetUserDefaultUILanguage()) == LANG_PERSIAN;
+      ::MessageBoxW(nullptr,
+          persian ? L"پنجرهٔ لوکالیست ساخته نشد. کد خطا: WIN-UI-INIT"
+                  : L"Localist could not open its window. Error: WIN-UI-INIT",
+          L"Localist", MB_OK | MB_ICONERROR);
     }
     return EXIT_FAILURE;
   }

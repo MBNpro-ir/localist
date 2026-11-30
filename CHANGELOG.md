@@ -2,6 +2,14 @@
 
 All notable user-facing changes are documented here. Version numbers follow [Semantic Versioning](https://semver.org/).
 
+## [7.4.4] - 2026-11-30
+
+- Bundled x64 Visual C++ DLLs in Windows Setup and linked the temporary updater
+  with a static runtime.
+- Added a Skia retry when Windows window initialization fails and kept system
+  appearance errors from blocking first-run onboarding.
+- Added startup error codes and a Setup check for Windows media components.
+
 ## [7.4.3] - 2026-11-25
 
 - Added a Windows Back button and two animated 3D arrows to About Localist.

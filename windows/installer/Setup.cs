@@ -418,6 +418,9 @@ namespace MbnSetup {
 
         private async Task Install() {
             if (Config.IsUninstaller) { await Uninstall(); return; }
+            if (!Config.IsQa && new[] { "mf.dll", "mfplat.dll", "msdmo.dll" }.Any(
+                    name => !File.Exists(Path.Combine(Environment.SystemDirectory, name))))
+                throw new IOException("اجزای رسانه‌ای ویندوز در دسترس نیستند. اگر ویندوز نسخهٔ N است، Media Feature Pack را از Optional Features نصب و ویندوز را ری‌استارت کنید.");
             var wanted=Get<ComboBox>("MicrophoneCount").SelectedIndex+1;
             var supplied=Get<TextBox>("CablePackages").Text.Trim();
             if(!Config.IsQa&&!preview&&wanted>Math.Max(1,InstalledCableCount()) &&
@@ -554,13 +557,24 @@ namespace MbnSetup {
             AnimateEntrance();
         }
 
-        private void Launch() {
+        private async void Launch() {
             if (preview) { Window.Close(); return; }
+            var launchButton = Get<Button>("PrimaryButton");
+            launchButton.IsEnabled = false;
+            Text("ErrorLabel").Text = "";
             try {
                 var directory = Destination();
-                Process.Start(new ProcessStartInfo(Path.Combine(directory, Config.Executable)) { WorkingDirectory = directory, UseShellExecute = true });
+                using (var process = Process.Start(new ProcessStartInfo(Path.Combine(directory, Config.Executable)) {
+                    WorkingDirectory = directory, UseShellExecute = true
+                })) {
+                    if (process != null && await Task.Run(() => process.WaitForExit(2500)) && process.ExitCode != 0) {
+                        Text("ErrorLabel").Text = "برنامه هنگام شروع بسته شد. کد خطا: 0x" + process.ExitCode.ToString("X8");
+                        return;
+                    }
+                }
                 Window.Close();
             } catch (Exception error) { Text("ErrorLabel").Text = "اجرای برنامه ممکن نشد: " + error.Message; }
+            finally { launchButton.IsEnabled = true; }
         }
 
         private void Failure(Exception error) {

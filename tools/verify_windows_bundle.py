@@ -2,6 +2,7 @@
 from pathlib import Path
 import hashlib
 import re
+import struct
 import sys
 
 root = Path(__file__).resolve().parent.parent
@@ -21,4 +22,14 @@ for relative in ('flutter_windows.dll','flutter_webrtc_plugin.dll','libwebrtc.dl
                  'librustdesk.dll','LocalistUpdater.exe','data/app.so',
                  'data/flutter_assets/assets/live_capture.html'):
     assert (bundle/relative).is_file(), f'Missing bundle file: {relative}'
-print(f'Verified Windows {version}+{build}: identical IPC executables, eight camera modules and runtime assets.')
+
+for name in ('msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll'):
+    path = bundle / name
+    assert path.is_file(), f'Missing Microsoft Visual C++ runtime: {name}'
+    with path.open('rb') as library:
+        assert library.read(2) == b'MZ', f'Invalid PE file: {name}'
+        library.seek(0x3c)
+        pe_offset, = struct.unpack('<I', library.read(4))
+        library.seek(pe_offset)
+        assert library.read(6) == b'PE\0\0\x64\x86', f'Expected x64 runtime: {name}'
+print(f'Verified Windows {version}+{build}: IPC pair, eight camera modules and x64 runtime assets.')

@@ -1,5 +1,14 @@
 # Release Notes
 
+## [7.4.4] — Windows first-launch reliability
+
+- Bundled the Visual C++ runtime so Localist can start on Windows computers
+  where the runtime is missing. The temporary updater is now self-contained.
+- Windows retries with Skia if the primary renderer cannot initialize. Windows
+  appearance errors no longer prevent the language screen from opening.
+- Localist reports an error code if startup fails before the main screen opens.
+  Setup identifies missing Windows media components on affected Windows N editions.
+
 ## [7.4.3] — About navigation and hosted updates
 
 - About Localist has a Back button in the Windows title bar and a new animated

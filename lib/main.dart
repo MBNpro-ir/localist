@@ -125,9 +125,7 @@ Future<void> main(List<String> args) async {
           'App bootstrap complete platform=${Platform.operatingSystem} version=${Platform.version}',
         );
         final themeSettings = await getThemeSettings();
-        final colorScheme = await loadColorScheme(
-          fallbackSeedColor: themeSettings.seedColor,
-        );
+        final colorScheme = await _loadStartupColorScheme(themeSettings);
         runApp(
           MultiProvider(
             providers: [
@@ -140,6 +138,29 @@ Future<void> main(List<String> args) async {
             child: _LocalistApp(
               settings: settings,
               useSimpleTheme: useSimpleTheme,
+            ),
+          ),
+        );
+      } catch (error, stack) {
+        if (!Platform.isWindows) rethrow;
+        unawaited(CrashReporterService.instance.reportFatalError(error, stack));
+        final persian = binding.platformDispatcher.locale.languageCode == 'fa';
+        runApp(
+          MaterialApp(
+            title: 'Localist',
+            debugShowCheckedModeBanner: false,
+            home: Scaffold(
+              body: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(
+                    persian
+                        ? 'لوکالیست راه‌اندازی نشد. کد خطا: WIN-APP-INIT (${error.runtimeType})'
+                        : 'Localist could not start. Error: WIN-APP-INIT (${error.runtimeType})',
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ),
             ),
           ),
         );
@@ -354,8 +375,27 @@ Future<void> _bootstrapWindowsWindow() async {
   if (!Platform.isWindows) {
     return;
   }
-  await windowManager.ensureInitialized();
-  await windowManager.setTitleBarStyle(TitleBarStyle.hidden);
+  try {
+    await windowManager.ensureInitialized();
+    await windowManager.setTitleBarStyle(TitleBarStyle.hidden);
+  } catch (error) {
+    LogService.instance.warning('Windows title bar setup failed: $error');
+  }
+}
+
+Future<BrightnessGetColorScheme> _loadStartupColorScheme(
+  ThemeSettingsModel themeSettings,
+) async {
+  try {
+    return await loadColorScheme(fallbackSeedColor: themeSettings.seedColor);
+  } catch (error) {
+    if (!Platform.isWindows) rethrow;
+    LogService.instance.warning('Windows system color is unavailable: $error');
+    return BrightnessGetColorScheme.fromAccentColor(
+      themeSettings.seedColor,
+      isDynamicColorSupported: false,
+    );
+  }
 }
 
 Future<void> _bootstrapWindowsSettings(List<String> args) async {
@@ -366,8 +406,14 @@ Future<void> _bootstrapWindowsSettings(List<String> args) async {
   if (args.contains(_windowsAdminBootstrapArg)) {
     await prefs.setBool('root.routingEnabled', true);
   }
-  final signature = await NativeBridgeService.instance
-      .getWindowsSettingsSignature();
+  final String? signature;
+  try {
+    signature = await NativeBridgeService.instance
+        .getWindowsSettingsSignature();
+  } catch (error) {
+    LogService.instance.warning('Windows theme signature unavailable: $error');
+    return;
+  }
   if (signature == null || signature.isEmpty) {
     return;
   }

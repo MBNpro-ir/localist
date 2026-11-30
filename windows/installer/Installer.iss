@@ -120,7 +120,17 @@ begin
   Result := '';
   if GetVersionNumbers(ExpandConstant('{app}\{#Executable}'), MS, LS) then
     if (MS > {#VersionHigh}) or ((MS = {#VersionHigh}) and (LS > {#VersionLow})) then
+    begin
       Result := 'نسخهٔ جدیدتری در این مسیر نصب است. برای حفظ نصب فعلی، نسخهٔ قدیمی‌تر نصب نمی‌شود.';
+      Exit;
+    end;
+#if Int(IsQa) == 0
+  { The native runner and WebRTC both load these Windows media components. }
+  if not (FileExists(ExpandConstant('{sys}\mf.dll')) and
+          FileExists(ExpandConstant('{sys}\mfplat.dll')) and
+          FileExists(ExpandConstant('{sys}\msdmo.dll'))) then
+    Result := 'اجزای رسانه‌ای ویندوز در دسترس نیستند. اگر ویندوز نسخهٔ N است، Media Feature Pack را از Optional Features نصب و ویندوز را ری‌استارت کنید.';
+#endif
 end;
 
 procedure WriteProgress(CurProgress, MaxProgress: Integer);
